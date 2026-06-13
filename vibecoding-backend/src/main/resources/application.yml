@@ -23,8 +23,8 @@ ai:
     api-key: ${AI_API_KEY:}
     model: ${AI_MODEL:DeepSeek-V4-Pro}
     base-url: ${AI_BASE_URL:https://ark.cn-beijing.volces.com/api/coding/v3}
-    # response-format: json_object   # 可选，部分模型不支持（如 DeepSeek），需要时取消注释
-    max-tokens: 16384               # 限制最大输出 token 数，生成大量 JSON 时需要设大
+    # response-format: json_object   # DeepSeek 不支持，GPT-4 等模型可启用
+    max-tokens: 16384
 
 # Resilience4j 限流配置
 resilience4j:

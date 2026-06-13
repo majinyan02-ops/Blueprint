@@ -59,7 +59,7 @@ public class DatabaseDesignService {
         String aiResponse = aiService.chat(systemPrompt, userMessage);
         log.debug("AI response for database design: {}", aiResponse);
 
-        String jsonStr = extractJson(aiResponse);
+        String jsonStr = JsonUtil.extractJson(aiResponse);
         DatabaseDesign result = JsonUtil.fromJson(jsonStr, DatabaseDesign.class);
         if (result == null) {
             throw new RuntimeException("Failed to parse AI response into DatabaseDesign");
@@ -72,30 +72,5 @@ public class DatabaseDesignService {
                 result.getTables() != null ? result.getTables().size() : 0);
 
         return result;
-    }
-
-    /**
-     * 从 AI 响应中提取 JSON 字符串
-     */
-    private String extractJson(String response) {
-        int jsonBlockStart = response.indexOf("```json");
-        if (jsonBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", jsonBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        int codeBlockStart = response.indexOf("```");
-        if (codeBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", codeBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        return response.trim();
     }
 }

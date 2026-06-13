@@ -176,6 +176,27 @@ public class AsyncTaskService {
     }
 
     /**
+     * 异步生成前端代码
+     */
+    @Async("taskExecutor")
+    public void generateFrontendCodeAsync(String taskId, ParsedRequirement parsedRequirement, DatabaseDesign databaseDesign) {
+        CompletableFuture<Void> progressTask = null;
+        try {
+            updateTaskRunning(taskId, 10, "正在生成前端代码...");
+            updateTaskRunning(taskId, 20, "正在调用 AI 生成 Vue 组件...");
+            progressTask = startProgressSimulation(taskId, 20, 80, 2000);
+
+            var result = backendCodeGenerateService.generateFrontend(parsedRequirement, databaseDesign);
+
+            completeTask(taskId, result, "前端代码生成完成");
+        } catch (Exception e) {
+            failTask(taskId, "前端代码生成失败", e);
+        } finally {
+            cancelProgressTask(progressTask);
+        }
+    }
+
+    /**
      * 查询任务状态
      */
     public TaskStatus getTaskStatus(String taskId) {

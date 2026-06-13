@@ -86,7 +86,7 @@ public class ApiDocGenerateService {
         String aiResponse = aiService.chat(systemPrompt, userMessage);
         log.debug("AI response for OpenAPI generation: {}", aiResponse);
 
-        String jsonStr = extractJson(aiResponse);
+        String jsonStr = JsonUtil.extractJson(aiResponse);
         if (jsonStr == null || jsonStr.isEmpty()) {
             throw new RuntimeException("Failed to generate OpenAPI document");
         }
@@ -135,7 +135,7 @@ public class ApiDocGenerateService {
 
         log.debug("AI stream response for OpenAPI generation: {}", aiResponse);
 
-        String jsonStr = extractJson(aiResponse);
+        String jsonStr = JsonUtil.extractJson(aiResponse);
         if (jsonStr == null || jsonStr.isEmpty()) {
             throw new RuntimeException("Failed to generate OpenAPI document");
         }
@@ -279,7 +279,7 @@ public class ApiDocGenerateService {
 
         String aiResponse = aiService.chat(systemPrompt, userMessage);
 
-        String jsonStr = extractJson(aiResponse);
+        String jsonStr = JsonUtil.extractJson(aiResponse);
         
         try {
             ApiDocument result = JsonUtil.fromJson(jsonStr, ApiDocument.class);
@@ -305,30 +305,5 @@ public class ApiDocGenerateService {
                     jsonStr.length() > 200 ? jsonStr.substring(0, 200) + "..." : jsonStr);
             throw new RuntimeException("Failed to parse AI response into ApiDocument: " + e.getMessage());
         }
-    }
-
-    /**
-     * 从 AI 响应中提取 JSON 字符串
-     */
-    private String extractJson(String response) {
-        int jsonBlockStart = response.indexOf("```json");
-        if (jsonBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", jsonBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        int codeBlockStart = response.indexOf("```");
-        if (codeBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", codeBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        return response.trim();
     }
 }

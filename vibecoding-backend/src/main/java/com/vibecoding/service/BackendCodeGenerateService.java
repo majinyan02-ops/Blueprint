@@ -51,7 +51,7 @@ public class BackendCodeGenerateService {
         String aiResponse = aiService.chat(systemPrompt, userMessage);
         log.debug("AI response for backend code generation (length: {})", aiResponse.length());
 
-        String jsonStr = extractJson(aiResponse);
+        String jsonStr = JsonUtil.extractJson(aiResponse);
         GeneratedCode result = JsonUtil.fromJson(jsonStr, GeneratedCode.class);
         if (result == null) {
             throw new RuntimeException("Failed to parse AI response into GeneratedCode");
@@ -64,7 +64,7 @@ public class BackendCodeGenerateService {
     }
 
     /**
-     * 生成前端代码（预留接口）
+     * 生成前端代码
      *
      * @param parsedRequirement 解析后的需求
      * @param databaseDesign    数据库设计
@@ -73,9 +73,7 @@ public class BackendCodeGenerateService {
     public GeneratedCode generateFrontend(ParsedRequirement parsedRequirement, DatabaseDesign databaseDesign) {
         log.info("Starting frontend code generation for system: {}", parsedRequirement.getSystemName());
 
-        String systemPrompt = "你是一个专业的前端开发工程师，请根据用户需求和数据库设计生成完整的前端项目代码。" +
-                "技术栈：Vue 3 + TypeScript + Element Plus + Pinia + Vue Router。" +
-                "请以 JSON 格式返回，包含 projectType、techStack、files（数组，每个文件包含 path、name、content、type、description）、description、runInstructions 字段。";
+        String systemPrompt = promptTemplate.getTemplate("frontend-code-generator");
 
         Map<String, Object> userPayload = new HashMap<>();
         userPayload.put("parsedRequirement", parsedRequirement);
@@ -83,10 +81,17 @@ public class BackendCodeGenerateService {
         String userMessage = JsonUtil.toJson(userPayload);
 
         String aiResponse = aiService.chat(systemPrompt, userMessage);
+        log.info("AI response for frontend code generation (length: {})", aiResponse.length());
+        log.info("AI response first 1000 chars: {}", 
+                aiResponse.length() > 1000 ? aiResponse.substring(0, 1000) + "..." : aiResponse);
 
-        String jsonStr = extractJson(aiResponse);
+        String jsonStr = JsonUtil.extractJson(aiResponse);
+        log.info("Extracted JSON (first 500 chars): {}", 
+                jsonStr.length() > 500 ? jsonStr.substring(0, 500) + "..." : jsonStr);
+        
         GeneratedCode result = JsonUtil.fromJson(jsonStr, GeneratedCode.class);
         if (result == null) {
+            log.error("Failed to parse JSON to GeneratedCode. JSON length: {}", jsonStr.length());
             throw new RuntimeException("Failed to parse AI response into GeneratedCode");
         }
 
@@ -94,30 +99,5 @@ public class BackendCodeGenerateService {
                 result.getFiles() != null ? result.getFiles().size() : 0);
 
         return result;
-    }
-
-    /**
-     * 从 AI 响应中提取 JSON 字符串
-     */
-    private String extractJson(String response) {
-        int jsonBlockStart = response.indexOf("```json");
-        if (jsonBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", jsonBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        int codeBlockStart = response.indexOf("```");
-        if (codeBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", codeBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        return response.trim();
     }
 }

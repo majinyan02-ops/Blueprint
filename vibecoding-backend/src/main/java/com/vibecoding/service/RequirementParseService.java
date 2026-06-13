@@ -42,7 +42,7 @@ public class RequirementParseService {
         log.debug("AI response for requirement parsing: {}", aiResponse);
 
         // 尝试提取 JSON 部分（AI 可能会在 JSON 外包裹 markdown 代码块）
-        String jsonStr = extractJson(aiResponse);
+        String jsonStr = JsonUtil.extractJson(aiResponse);
 
         ParsedRequirement result = JsonUtil.fromJson(jsonStr, ParsedRequirement.class);
         if (result == null) {
@@ -59,35 +59,6 @@ public class RequirementParseService {
                 result.getModules() != null ? result.getModules().size() : 0);
 
         return result;
-    }
-
-    /**
-     * 从 AI 响应中提取 JSON 字符串
-     * 处理可能的 markdown 代码块包裹
-     */
-    private String extractJson(String response) {
-        // 尝试提取 ```json ... ``` 中的内容
-        int jsonBlockStart = response.indexOf("```json");
-        if (jsonBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", jsonBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        // 尝试提取 ``` ... ``` 中的内容
-        int codeBlockStart = response.indexOf("```");
-        if (codeBlockStart >= 0) {
-            int contentStart = response.indexOf("\n", codeBlockStart) + 1;
-            int contentEnd = response.indexOf("```", contentStart);
-            if (contentEnd > contentStart) {
-                return response.substring(contentStart, contentEnd).trim();
-            }
-        }
-
-        // 如果没有代码块包裹，直接返回
-        return response.trim();
     }
 
     /**

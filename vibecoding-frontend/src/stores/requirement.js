@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import { parseRequirement, uploadRequirement, designDatabase, generateApiDoc, generateApiDocAsync, generateOpenApiDoc, generateOpenApiDocAsync, generateErDiagram, generateBackendCode, generateBackendCodeAsync, getTaskStatus } from '@/api'
+import { parseRequirement, uploadRequirement, designDatabase, generateApiDoc, generateApiDocAsync, generateOpenApiDoc, generateOpenApiDocAsync, generateErDiagram, generateBackendCode, generateBackendCodeAsync, generateFrontendCodeAsync, getTaskStatus } from '@/api'
 
 export const useRequirementStore = defineStore('requirement', () => {
   // 全局状态（从 sessionStorage 恢复，刷新不丢失，关闭浏览器自动清除）
@@ -11,6 +11,7 @@ export const useRequirementStore = defineStore('requirement', () => {
   const openApiDocument = ref(JSON.parse(sessionStorage.getItem('vibecoding_openApiDocument') || 'null'))
   const erDiagramData = ref(JSON.parse(sessionStorage.getItem('vibecoding_erDiagramData') || 'null'))
   const generatedCode = ref(JSON.parse(sessionStorage.getItem('vibecoding_generatedCode') || 'null'))
+  const generatedFrontendCode = ref(JSON.parse(sessionStorage.getItem('vibecoding_generatedFrontendCode') || 'null'))
   const loading = ref(false)
   const currentStep = ref(parseInt(sessionStorage.getItem('vibecoding_currentStep') || '0'))
   const taskId = ref(null)
@@ -26,6 +27,7 @@ export const useRequirementStore = defineStore('requirement', () => {
   const hasOpenApiDocument = computed(() => !!openApiDocument.value)
   const hasErDiagram = computed(() => !!erDiagramData.value)
   const hasGeneratedCode = computed(() => !!generatedCode.value)
+  const hasGeneratedFrontendCode = computed(() => !!generatedFrontendCode.value)
 
   // 持久化：保存到 sessionStorage（刷新不丢失，关闭浏览器自动清除）
   function persist(key, value) {
@@ -40,6 +42,7 @@ export const useRequirementStore = defineStore('requirement', () => {
   watch(openApiDocument, (val) => persist('openApiDocument', val))
   watch(erDiagramData, (val) => persist('erDiagramData', val))
   watch(generatedCode, (val) => persist('generatedCode', val))
+  watch(generatedFrontendCode, (val) => persist('generatedFrontendCode', val))
   watch(currentStep, (val) => persist('currentStep', val))
 
   // 步骤名称映射
@@ -59,6 +62,7 @@ export const useRequirementStore = defineStore('requirement', () => {
     openApiDocument.value = null
     erDiagramData.value = null
     generatedCode.value = null
+    generatedFrontendCode.value = null
     loading.value = false
     currentStep.value = 0
     taskId.value = null
@@ -66,7 +70,7 @@ export const useRequirementStore = defineStore('requirement', () => {
     taskStatus.value = ''
     errorMessage.value = ''
     // 清除 sessionStorage 中所有持久化数据
-    const keys = ['rawRequirement', 'parsedRequirement', 'databaseDesign', 'apiDocument', 'openApiDocument', 'erDiagramData', 'generatedCode', 'currentStep']
+    const keys = ['rawRequirement', 'parsedRequirement', 'databaseDesign', 'apiDocument', 'openApiDocument', 'erDiagramData', 'generatedCode', 'generatedFrontendCode', 'currentStep']
     keys.forEach(key => sessionStorage.removeItem('vibecoding_' + key))
   }
 
@@ -227,6 +231,22 @@ export const useRequirementStore = defineStore('requirement', () => {
     }
   }
 
+  // 生成前端代码（异步 + 轮询）
+  async function submitFrontendCodeGeneration(data) {
+    loading.value = true
+    errorMessage.value = ''
+    try {
+      const res = await generateFrontendCodeAsync(data)
+      const taskId = res.data
+      pollTaskStatus(taskId)
+      return taskId
+    } catch (err) {
+      errorMessage.value = err.response?.data?.message || '前端代码生成任务提交失败，请重试'
+      loading.value = false
+      throw err
+    }
+  }
+
   // 轮询任务状态
   async function pollTaskStatus(id) {
     // 取消之前的轮询
@@ -267,6 +287,9 @@ export const useRequirementStore = defineStore('requirement', () => {
             } else if (data.type === 'CODEGEN') {
               generatedCode.value = data.result
               currentStep.value = 5
+            } else if (data.type === 'CODEGEN_FRONTEND') {
+              generatedFrontendCode.value = data.result
+              currentStep.value = 5
             }
           }
           return
@@ -297,6 +320,7 @@ export const useRequirementStore = defineStore('requirement', () => {
     openApiDocument,
     erDiagramData,
     generatedCode,
+    generatedFrontendCode,
     loading,
     currentStep,
     taskId,
@@ -310,6 +334,7 @@ export const useRequirementStore = defineStore('requirement', () => {
     hasOpenApiDocument,
     hasErDiagram,
     hasGeneratedCode,
+    hasGeneratedFrontendCode,
     resetAll,
     submitRequirement,
     uploadFile,
@@ -320,6 +345,7 @@ export const useRequirementStore = defineStore('requirement', () => {
     submitOpenApiDocGenerationAsync,
     submitErDiagramGeneration,
     submitCodeGeneration,
+    submitFrontendCodeGeneration,
     pollTaskStatus
   }
 })

@@ -82,6 +82,26 @@ public class CodeGenController {
     }
 
     /**
+     * 异步生成前端代码
+     */
+    @PostMapping("/frontend/async")
+    public Result<String> generateFrontendAsync(@RequestBody Map<String, Object> request) {
+        log.info("Received async frontend code generation request");
+
+        try {
+            ParsedRequirement parsedRequirement = parseParsedRequirement(request);
+            DatabaseDesign databaseDesign = parseDatabaseDesign(request);
+
+            String taskId = asyncTaskService.createTask("CODEGEN_FRONTEND");
+            asyncTaskService.generateFrontendCodeAsync(taskId, parsedRequirement, databaseDesign);
+            return Result.success(taskId);
+        } catch (Exception e) {
+            log.error("Async frontend code generation submit failed", e);
+            return Result.error("提交异步任务失败: " + e.getMessage());
+        }
+    }
+
+    /**
      * 从请求中解析 ParsedRequirement
      */
     @SuppressWarnings("unchecked")

@@ -79,7 +79,9 @@ watch(() => props.definition, () => {
 async function renderDiagram() {
   if (!mermaidRef.value || !props.definition) return
   try {
-    const { svg } = await mermaid.render('er-diagram', props.definition)
+    // 生成唯一 ID，避免重复渲染冲突
+    const id = 'er-diagram-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8)
+    const { svg } = await mermaid.render(id, props.definition)
     mermaidRef.value.innerHTML = svg
   } catch (err) {
     console.error('Mermaid 渲染失败:', err)

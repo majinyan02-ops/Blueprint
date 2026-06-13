@@ -64,6 +64,18 @@
 - **文件**: `CodeGenController.java`
 - **修复方案**: 添加 `@Valid` 注解验证请求参数
 
+### 5. 前端代码生成（已完善）
+
+- **状态**: ✅ 已完成
+- **更新时间**: 2026-06-13
+
+**已完成内容：**
+- 添加 `frontend-code-generator.txt` 提示词模板
+- 完善 `BackendCodeGenerateService.generateFrontend()` 方法
+- 添加 `AsyncTaskService.generateFrontendCodeAsync()` 异步方法
+- 添加 `CodeGenController /frontend/async` 接口
+- 更新前端 API 和 Store 支持前端代码生成
+
 ---
 
 ## 版本规划

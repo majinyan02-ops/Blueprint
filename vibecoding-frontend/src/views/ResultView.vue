@@ -87,10 +87,19 @@
         <el-icon><Share /></el-icon>
         查看ER图
       </el-button>
-      <el-button type="warning" @click="handleGenerateCode" :loading="store.loading">
-        <el-icon><Promotion /></el-icon>
-        生成代码
-      </el-button>
+      <el-dropdown @command="handleCodeCommand" :loading="store.loading">
+        <el-button type="warning">
+          <el-icon><Promotion /></el-icon>
+          生成代码
+          <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+        </el-button>
+        <template #dropdown>
+          <el-dropdown-menu>
+            <el-dropdown-item command="backend">生成后端代码</el-dropdown-item>
+            <el-dropdown-item command="frontend">生成前端代码</el-dropdown-item>
+          </el-dropdown-menu>
+        </template>
+      </el-dropdown>
     </div>
 
     <TaskProgress
@@ -110,7 +119,7 @@ import ModuleTable from '@/components/ModuleTable.vue'
 import DatabaseTable from '@/components/DatabaseTable.vue'
 import SqlPreview from '@/components/SqlPreview.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
-import { User, Grid, Coin, Connection, Share, Promotion } from '@element-plus/icons-vue'
+import { User, Grid, Coin, Connection, Share, Promotion, ArrowDown } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const store = useRequirementStore()
@@ -162,6 +171,24 @@ async function handleGenerateCode() {
       databaseDesign: store.databaseDesign,
       apiDocument: store.apiDocument
     })
+    router.push('/code')
+  } catch {
+    // 错误已在 store 中处理
+  }
+}
+
+async function handleCodeCommand(command) {
+  const data = {
+    parsedRequirement: store.parsedRequirement,
+    databaseDesign: store.databaseDesign
+  }
+  
+  try {
+    if (command === 'backend') {
+      await store.submitCodeGeneration(data)
+    } else {
+      await store.submitFrontendCodeGeneration(data)
+    }
     router.push('/code')
   } catch {
     // 错误已在 store 中处理

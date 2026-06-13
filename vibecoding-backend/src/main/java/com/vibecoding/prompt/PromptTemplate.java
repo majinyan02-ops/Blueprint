@@ -32,7 +32,8 @@ public class PromptTemplate {
                 "api-doc-generator",
                 "api-doc-generator-openapi",
                 "er-diagram-data",
-                "backend-code-generator"
+                "backend-code-generator",
+                "frontend-code-generator"
         };
         for (String name : templateNames) {
             try {

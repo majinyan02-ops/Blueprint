@@ -73,18 +73,26 @@ const mermaidDefinition = computed(() => {
   if (!data || !data.nodes || data.nodes.length === 0) return ''
 
   // mermaid ER 图要求：表名必须是纯英文（不能有中文、空格、特殊字符）
-  // 建立映射：中文表名 → 英文标识
+  // 建立映射：node.id → 英文标识（edges 通过 source/target 引用 node.id）
   const nameMap = {}
+  const usedNames = new Set()
   let counter = 0
   const safeNodes = data.nodes.map(node => {
-    const label = node.label || node.id || ''
+    const nodeId = node.id || ''
+    const label = node.label || nodeId
     // 提取英文/数字/下划线部分作为标识
     let safeName = label.replace(/[^a-zA-Z0-9_]/g, '')
     if (!safeName) {
       counter++
       safeName = 'TABLE_' + counter
     }
-    nameMap[label] = safeName
+    // 处理重名冲突
+    while (usedNames.has(safeName)) {
+      counter++
+      safeName = 'TABLE_' + counter
+    }
+    usedNames.add(safeName)
+    nameMap[nodeId] = safeName
     return { ...node, safeName }
   })
 

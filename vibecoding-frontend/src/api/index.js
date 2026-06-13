@@ -63,7 +63,9 @@ export const generateBackendCode = (data) => service.post('/codegen/backend', da
 
 export const generateBackendCodeAsync = (data) => service.post('/codegen/backend/async', data)
 
-export const generateFrontendCode = (data) => service.post('/codegen/frontend', data)
+export const generateFrontendCode = (data) => service.post('/codegen/frontend', data, { timeout: 300000 })
+
+export const generateFrontendCodeAsync = (data) => service.post('/codegen/frontend/async', data)
 
 // ==================== 异步任务 ====================
 export const getTaskStatus = (taskId) => service.get(`/task/${taskId}`)
