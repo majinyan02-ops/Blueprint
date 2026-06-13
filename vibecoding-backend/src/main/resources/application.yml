@@ -1,0 +1,76 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/vibecoding?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+ai:
+  deepseek:
+    api-key: ${AI_API_KEY:}
+    model: ${AI_MODEL:DeepSeek-V4-Pro}
+    base-url: ${AI_BASE_URL:https://ark.cn-beijing.volces.com/api/coding/v3}
+    # response-format: json_object   # 可选，部分模型不支持（如 DeepSeek），需要时取消注释
+    max-tokens: 16384               # 限制最大输出 token 数，生成大量 JSON 时需要设大
+
+# Resilience4j 限流配置
+resilience4j:
+  ratelimiter:
+    instances:
+      aiApiLimiter:
+        # 每 60 秒允许 10 次请求
+        limitForPeriod: 10
+        limitRefreshPeriod: 60s
+        # 超时等待时间
+        timeoutDuration: 0
+        # 拒绝策略
+        registerHealthIndicator: true
+  
+  # 熔断器配置
+  circuitbreaker:
+    instances:
+      aiApiCircuitBreaker:
+        # 失败率阈值（50%）
+        failureRateThreshold: 50
+        # 慢调用率阈值（80%）
+        slowCallRateThreshold: 80
+        # 慢调用时间阈值（60秒）
+        slowCallDurationThreshold: 60s
+        # 熔断器打开后等待时间（30秒）
+        waitDurationInOpenState: 30s
+        # 允许半开状态的最大调用数
+        permittedNumberOfCallsInHalfOpenState: 3
+        # 滑动窗口大小（100次调用）
+        slidingWindowSize: 100
+        # 最小调用数（10次）
+        minimumNumberOfCalls: 10
+        # 自动从打开状态转到半开状态
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        registerHealthIndicator: true
+  
+  # 重试配置
+  retry:
+    instances:
+      aiApiRetry:
+        # 最大重试次数
+        maxAttempts: 3
+        # 重试间隔
+        waitDuration: 2s
+        # 重试异常类型
+        retryExceptions:
+          - java.io.IOException
+          - java.net.SocketTimeoutException
+          - java.lang.RuntimeException
